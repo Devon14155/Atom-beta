@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="https://lucide.dev/icons/atom.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="Atom - Offline-first Productivity Workspace">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="manifest" href="/manifest.json">
+    <title>Atom</title>
+    
+    <!-- STRATEGY: Hybrid CSS Architecture -->
+    
+    <!-- 1. Offline / Production: Local Compiled CSS -->
+    <!-- This loads if the file exists (via npm run build:css) -->
+    <link rel="stylesheet" href="/assets/styles/tailwind.css" onerror="this.disabled=true;" />
+    
+    <!-- 2. Online / Dev: Tailwind CDN Fallback -->
+    <!-- This ensures UI works immediately even without a build step -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              // Map 'primary' to Indigo to match Atom's design tokens
+              primary: { 
+                50: '#eef2ff', 
+                100: '#e0e7ff', 
+                200: '#c7d2fe',
+                300: '#a5b4fc',
+                400: '#818cf8',
+                500: '#6366f1', 
+                600: '#4f46e5', 
+                700: '#4338ca',
+                800: '#3730a3',
+                900: '#312e81'
+              },
+              slate: { 
+                50: '#f8fafc', 
+                100: '#f1f5f9', 
+                200: '#e2e8f0', 
+                300: '#cbd5e1', 
+                400: '#94a3b8', 
+                500: '#64748b', 
+                600: '#475569', 
+                700: '#334155', 
+                800: '#1e293b', 
+                900: '#0f172a',
+                950: '#020617'
+              }
+            },
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif']
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- IMMEDIATE THEME RESTORATION -->
+    <script>
+      (function() {
+        try {
+          // DEFAULT: Light Mode.
+          // Only apply dark mode if explicitly saved in local storage.
+          // We ignore system preference (prefers-color-scheme) to enforce light default.
+          var localTheme = localStorage.getItem('atom_theme');
+          if (localTheme === 'dark') {
+             document.documentElement.classList.add('dark');
+          } else {
+             document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <style>
+      /* --- STATE OF THE ART: CSS VARIABLES & DESIGN TOKENS --- */
+      :root {
+        --primary-500: #6366f1;
+        --primary-600: #4f46e5;
+        --slate-50: #f8fafc;
+        --slate-200: #e2e8f0;
+        --slate-400: #94a3b8;
+        --slate-900: #0f172a;
+        --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      /* --- GLOBAL RESETS & TYPOGRAPHY --- */
+      html, body {
+        height: 100%;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden; /* Prevent rubber-banding on splash */
+      }
+
+      body {
+        background-color: var(--slate-50);
+        font-family: var(--font-sans);
+        -webkit-tap-highlight-color: transparent;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        overscroll-behavior-y: none;
+      }
+      
+      html.dark body {
+        background-color: #020617; /* slate-950 */
+        color: #f8fafc;
+      }
+
+      #root {
+        height: 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto; /* Enable scroll within React app */
+      }
+
+      /* --- CRITICAL CSS: SPLASH SCREEN --- 
+         These styles load INSTANTLY, before Tailwind or React.
+         This ensures zero "white screen" time. 
+      */
+      .app-splash {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        /* Use inset: 0 to ensure full coverage including safe areas */
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: var(--slate-50);
+        z-index: 9999;
+      }
+      
+      html.dark .app-splash {
+        background-color: #0f172a;
+      }
+      html.dark .splash-title {
+        color: white;
+      }
+
+      .splash-logo-container {
+        width: 80px;
+        height: 80px;
+        background-color: var(--primary-600);
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        margin-bottom: 24px;
+        box-shadow: 0 20px 25px -5px rgba(79, 70, 229, 0.3), 0 10px 10px -5px rgba(79, 70, 229, 0.2);
+        /* Hardware Accelerated Animation */
+        animation: bounce-in 1s infinite alternate cubic-bezier(0.5, 0.05, 0.1, 0.3);
+      }
+
+      .splash-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--slate-900);
+        letter-spacing: -0.025em;
+        margin-bottom: 8px;
+      }
+
+      .splash-loader {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .splash-dot {
+        width: 8px;
+        height: 8px;
+        background-color: var(--primary-500);
+        border-radius: 50%;
+        animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      
+      .splash-dot:nth-child(2) { animation-delay: 0.15s; }
+      .splash-dot:nth-child(3) { animation-delay: 0.3s; }
+
+      .splash-text {
+        color: var(--slate-400);
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-top: 16px;
+      }
+
+      /* --- NATIVE ANIMATIONS --- */
+      @keyframes bounce-in {
+        from { transform: translateY(0); }
+        to { transform: translateY(-10px); }
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(0.9); }
+      }
+
+      /* Custom scrollbar for Webkit */
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      
+      html.dark ::-webkit-scrollbar-thumb { background: #475569; }
+      html.dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
+    "clsx": "https://aistudiocdn.com/clsx@^2.1.1",
+    "react-router-dom": "https://aistudiocdn.com/react-router-dom@^7.9.6",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
+    "pdfjs-dist": "https://esm.sh/pdfjs-dist@4.0.379",
+    "pdfjs-dist/": "https://esm.sh/pdfjs-dist@4.0.379/",
+    "path": "https://aistudiocdn.com/path@^0.12.7",
+    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.2",
+    "vite": "https://aistudiocdn.com/vite@^7.2.7",
+    "vitest": "https://esm.sh/vitest@^4.0.15",
+    "vitest/": "https://esm.sh/vitest@^4.0.15/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
